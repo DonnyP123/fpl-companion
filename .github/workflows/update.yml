@@ -3,7 +3,10 @@ name: Update FPL data
 on:
   schedule:
     - cron: "30 5,17 * * *"   # 08:30 and 20:30 Bahrain time (05:30 and 17:30 UTC)
-  workflow_dispatch: {}   # "Run workflow" button for a manual refresh
+  workflow_dispatch: {}   # "Run workflow" button / the app's refresh button
+  push:                   # any change to the app goes live straight away
+    branches: [main]
+    paths: ["pipeline/**", "web/**", "config.json", "requirements.txt", ".github/workflows/**"]
 
 permissions:
   contents: write   # save the price-tracking state back to the repo
