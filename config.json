@@ -1,0 +1,24 @@
+{
+  "my_team_id": 3906431,
+  "my_team_name": "Southgate of Hormuz",
+  "leagues": [
+    {"id": 1209538, "name": "FPL Analysts"},
+    {"id": 414715, "name": "Emanuel League"}
+  ],
+  "rivals": [
+    {"id": 4320379, "name": "Birdman Utd"},
+    {"id": 74148, "name": "Isak at This Game"},
+    {"id": 4445481, "name": "Quantum of Tzolis"},
+    {"id": 4068505, "name": "Diouf Me a Favour"},
+    {"id": 6954765, "name": "Jacquet Potato"},
+    {"id": 2133056, "name": "Palace in Wonderland"}
+  ],
+  "horizon_gws": 5,
+  "first_chip_set_last_gw": 19,
+  "notifications": {
+    "price_progress_alert": 0.9,
+    "deadline_reminders_hours": [24, 12],
+    "quiet_hours_local": [1, 8],
+    "timezone": "Asia/Bahrain"
+  }
+}

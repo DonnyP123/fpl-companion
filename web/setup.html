@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FPL Companion - notification keys</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body style="padding:16px">
+  <main>
+    <div class="card">
+      <h2>Step 1: create your notification keys</h2>
+      <p class="small">This makes a key pair on this phone. Nothing is sent anywhere. Copy each value into GitHub
+        (repo → Settings → Secrets and variables → Actions):</p>
+      <button class="btn" id="gen">Generate keys</button>
+      <div id="out"></div>
+    </div>
+    <p class="small muted">Then open the app from your Home Screen → ⚙ → Enable notifications.</p>
+  </main>
+  <script>
+    const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    document.getElementById('gen').onclick = async () => {
+      const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+      const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const priv = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
+      const box = (label, kind, v) => `<p class="small"><b>${label}</b> <span class="muted">(${kind})</span></p>
+        <textarea readonly style="min-height:60px">${v}</textarea>
+        <button class="btn secondary" onclick="navigator.clipboard.writeText('${v}');this.textContent='Copied ✓'">Copy</button>`;
+      document.getElementById('out').innerHTML =
+        box('VAPID_PUBLIC_KEY', 'Variables tab', pub) + box('VAPID_PRIVATE_KEY', 'Secrets tab - keep private', priv);
+    };
+  </script>
+</body>
+</html>
