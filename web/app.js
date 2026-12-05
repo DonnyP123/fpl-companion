@@ -11,7 +11,7 @@ const fmt = (n, d = 1) => (n == null || isNaN(n) ? '–' : Number(n).toFixed(d))
 const sign = (n, d = 1) => (n > 0 ? '+' : '') + fmt(n, d);
 
 async function load() {
-  const files = ['meta', 'players', 'teams', 'my_team', 'prices', 'rivals', 'leagues', 'alerts'];
+  const files = ['meta', 'players', 'teams', 'my_team', 'prices', 'rivals', 'leagues', 'alerts', 'status'];
   const res = await Promise.all(files.map((f) => fetch(`data/${f}.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
   files.forEach((f, i) => (D[f] = res[i]));
   if (!D.meta) {
@@ -383,6 +383,8 @@ async function updateNow() {
       await new Promise((res) => setTimeout(res, 15000));
       const m = await fetch(`data/meta.json?t=${Date.now()}`).then((x) => x.json()).catch(() => null);
       if (m && m.generated_at !== before) { await load(); say('Updated just now ✓'); setTimeout(() => D.meta && header(), 4000); return; }
+      const stt = await fetch(`data/status.json?t=${Date.now()}`).then((x) => x.json()).catch(() => null);
+      if (stt && !stt.ok && new Date(stt.checked_at) > new Date(t0)) { await load(); say("Update failed - see the message below"); return; }
     }
     say('Still running - check the Actions tab on GitHub');
   } catch (e) {
@@ -393,10 +395,16 @@ async function updateNow() {
 }
 
 // ---------------------------------------------------------------- router
+function staleBanner() {
+  const st = D.status;
+  if (!st || st.ok) return '';
+  return `<div class="card flag small"><b>Couldn't refresh</b> (last tried ${ago(st.checked_at)} ago). Showing data from ${ago(D.meta.generated_at)} ago.<div class="muted" style="margin-top:4px">${esc(st.error || '')}</div></div>`;
+}
+
 function render() {
   if (!D.P) return;
   const v = { home, team, stats, prices: pricesTab, rivals: rivalsTab }[state.tab] || home;
-  $('#view').innerHTML = v();
+  $('#view').innerHTML = staleBanner() + v();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.tab));
 }
 

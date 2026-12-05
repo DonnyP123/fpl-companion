@@ -55,9 +55,10 @@ class FPL:
                     return r.json()
                 if r.status_code == 404:
                     raise FileNotFoundError(path)
-                last = f"HTTP {r.status_code}"
+                last = f"HTTP {r.status_code}: {r.text[:160].strip()!r}"
             except requests.RequestException as e:  # network hiccup
                 last = str(e)
+            print(f"  retry {i + 1} for {path}: {last}")
             time.sleep(2 * (i + 1))
         raise RuntimeError(f"FPL API failed for {path}: {last}")
 

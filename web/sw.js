@@ -1,5 +1,5 @@
 // Service worker: offline shell, fresh data when online, and push notifications.
-const SHELL = 'shell-v3';
+const SHELL = 'shell-v4';
 const ASSETS = ['./', 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {

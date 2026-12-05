@@ -303,5 +303,25 @@ def main():
           f"{len(delivered)} alerts sent")
 
 
+def write_status(out, ok, error=None):
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, "status.json")
+    prev = load_json(path, {})
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    data = {"ok": ok, "checked_at": now, "last_success": now if ok else prev.get("last_success"),
+            "error": None if ok else str(error)[:400]}
+    with open(path, "w") as f:
+        json.dump(data, f)
+
+
 if __name__ == "__main__":
-    main()
+    out = next((sys.argv[i + 1] for i, a in enumerate(sys.argv) if a == "--out" and i + 1 < len(sys.argv)),
+               os.path.join(ROOT, "site", "data"))
+    try:
+        main()
+        write_status(out, True)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        write_status(out, False, f"{type(e).__name__}: {e}")
+        sys.exit(1)

@@ -35,7 +35,18 @@ jobs:
       - name: Install
         run: pip install -r requirements.txt
 
+      - name: Keep the last good data (used if this run can't reach FPL)
+        run: |
+          mkdir -p site/data
+          base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/data"
+          for f in meta players teams my_team prices rivals leagues alerts status; do
+            curl -sfL "$base/$f.json" -o "site/data/$f.json" || rm -f "site/data/$f.json"
+          done
+          ls site/data
+
       - name: Pull FPL data, analyse, send alerts
+        id: pipeline
+        continue-on-error: true
         env:
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
@@ -44,6 +55,7 @@ jobs:
         run: python pipeline/run.py --out site/data --state state/state.json
 
       - name: Save tracking state
+        if: steps.pipeline.outcome == 'success'
         run: |
           git config user.name "fpl-bot"
           git config user.email "fpl-bot@users.noreply.github.com"
@@ -60,3 +72,10 @@ jobs:
 
       - id: deploy
         uses: actions/deploy-pages@v4
+
+      - name: Report failure
+        if: steps.pipeline.outcome == 'failure'
+        run: |
+          echo "::error::FPL update failed - see the 'Pull FPL data' step. The app keeps showing the last good data."
+          cat site/data/status.json
+          exit 1
