@@ -124,17 +124,20 @@ def push(sub, alert):
         print("VAPID_PRIVATE_KEY missing - skipping push")
         return False
     from py_vapid import Vapid
-    from pywebpush import WebPushException, webpush
+    from pywebpush import webpush
+    subject = (os.environ.get("VAPID_SUBJECT") or "").strip()
+    if not subject.startswith(("mailto:", "https://")):
+        subject = "mailto:fpl-companion@users.noreply.github.com"
     try:
         vapid = Vapid.from_raw(key.encode())
         webpush(
             subscription_info=sub,
             data=json.dumps({"title": alert["title"], "body": alert["body"], "kind": alert["kind"]}),
             vapid_private_key=vapid,
-            vapid_claims={"sub": os.environ.get("VAPID_SUBJECT", "mailto:fpl-companion@example.com")},
+            vapid_claims={"sub": subject},
             ttl=6 * 3600,
         )
         return True
-    except WebPushException as e:
-        print("push failed:", e)
+    except Exception as e:  # a notification problem must never stop the data update
+        print("push failed:", type(e).__name__, e)
         return False
