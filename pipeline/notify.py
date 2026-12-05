@@ -20,7 +20,9 @@ def build_alerts(ctx, state, now):
     day = now.astimezone(ZoneInfo("Europe/London")).date().isoformat()
     started = state.get("prices_started")
     warmed_up = started and (now - datetime.fromisoformat(started)) >= timedelta(hours=20)
-    for pid, why in (watch.items() if warmed_up else []):
+    close = sorted((pid for pid in watch if abs(ctx["price_pred"].get(pid, {}).get("progress", 0)) >= threshold),
+                   key=lambda pid: -abs(ctx["price_pred"][pid]["progress"]))[:3]
+    for pid, why in ((p, watch[p]) for p in close) if warmed_up else []:
         p = ctx["price_pred"].get(pid)
         if not p or abs(p["progress"]) < threshold:
             continue
@@ -37,14 +39,22 @@ def build_alerts(ctx, state, now):
             "body": f"{why.capitalize()} · {price(els[pid]['now_cost'])} · {int(abs(p['progress']) * 100)}% of the way.{tip}",
         })
 
-    # 2. confirmed changes since the last run
-    for c in ctx["price_changes"]:
-        if c["id"] in watch:
-            alerts.append({
-                "key": f"change:{c['id']}:{c['at']}", "kind": "price", "urgent": False,
-                "title": f"{els[c['id']]['web_name']} {'rose' if c['kind'] == 'rise' else 'fell'} to {price(c['new'])}",
-                "body": f"{watch[c['id']].capitalize()} player, was {price(c['old'])}.",
-            })
+    # 2. confirmed changes since the last run - one notification, however many changed
+    changed = [c for c in ctx["price_changes"] if c["id"] in watch]
+    if len(changed) == 1:
+        c = changed[0]
+        alerts.append({
+            "key": f"change:{c['id']}:{c['at']}", "kind": "price", "urgent": False,
+            "title": f"{els[c['id']]['web_name']} {'rose' if c['kind'] == 'rise' else 'fell'} to {price(c['new'])}",
+            "body": f"{watch[c['id']].capitalize()} player, was {price(c['old'])}.",
+        })
+    elif changed:
+        ups = [c for c in changed if c["kind"] == "rise"]
+        downs = [c for c in changed if c["kind"] == "fall"]
+        fmt_ = lambda cs: ", ".join(f"{els[c['id']]['web_name']} {price(c['new'])}" for c in cs)  # noqa: E731
+        body = " ".join(x for x in (f"Up: {fmt_(ups)}." if ups else "", f"Down: {fmt_(downs)}." if downs else "") if x)
+        alerts.append({"key": f"changes:{changed[0]['at']}", "kind": "price", "urgent": False,
+                       "title": f"{len(changed)} of your players changed price", "body": body})
 
     # 3. deadline reminders
     nxt = ctx["next_event"]
